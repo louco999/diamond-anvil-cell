@@ -1,0 +1,9 @@
+{
+  "name": "Diamond Anvil Cell",
+  "topology": "opposing diamond anvils culet-to-culet",
+  "files": {
+    "assembly": "DiamondAnvilCell.stl",
+    "core": "DAC_core_opposing_anvils.stl",
+    "params": "parameters.json"
+  }
+}

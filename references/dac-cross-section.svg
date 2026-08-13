@@ -1,0 +1,33 @@
+<svg width="800" height="620" viewBox="-315 -330 800 620" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g fill="none" stroke="#FFD900">
+<path d="M-40-262v520m20 0v-520m20 0v520m20 0v-520m20 0v520" stroke-width="5"/>
+<path d="m-50 248 10 10 10-10 10 10 10-10 10 10 10-10 10 10 10-10 10 10 10-10" stroke-width="3"/>
+</g>
+<g stroke="#000">
+<path d="m18 0 5 5h20l5-5-5-5h-20ZM243-23l5 5h20l5-5-5-5H248Z" fill="#CA2B35"/>
+<path d="m8 0-5-5h-45l-5 5 5 5h45ZM230 12l5 5h45l5-5-5-5H235Z" fill="#3F962C"/>
+<path d="M239 42h40v10h-40z" fill="#911380" fill-opacity=".49" stroke-width="3" stroke-linejoin="round"/>
+<g id="q2" fill="#A8A8A8" stroke-width="3">
+<path d="M200-128h10v256h-10z"/>
+<g id="q">
+<path d="M-1 10H55L170 120v20l-70 50H-1m0-70H170M-1 140H170M15 10 0 120m65 0L20 10m10 0 90 110L45 10m10 0L155 120m-35 55V141L10 190m60 0L0 140m65 0-18 33" fill="none" stroke="#4197E5" stroke-width="2.6"/>
+<path d="M190 208h30v20h-30z"/>
+<path d="M10 190h75v10h-75z" fill="#911380" fill-opacity=".49" stroke-linejoin="round"/>
+<path d="m70 200 40 38h70V208h50v30h20l20-20V128H170v12l-70 50H85v10z" fill="#494949"/>
+</g>
+<use xlink:href="#q" transform="scale(1,-1)"/>
+<path d="M65-20 55-10V10L65 20h75V-20Z" fill="#0F0F0F" fill-opacity=".56"/>
+</g>
+<use xlink:href="#q2" transform="scale(-1,1)"/>
+</g>
+<g font-family="DejaVu Sans Condensed" font-size="24">
+<g text-anchor="middle">
+<text y="-275">Electromagnetic Radiation</text>
+<text transform="matrix(0,-1,1,0,-232,0)">Screws</text>
+</g>
+<text x="110" y="50">Gasket</text>
+<text x="300" y="-15">Ruby</text>
+<text x="300" y="20">Sample</text>
+<text x="300" y="55">Backing Plate</text>
+</g>
+</svg>
