@@ -63,7 +63,7 @@ function computeCalibratedScaleBar(
  * Live 3D->2D Callout Anchor Projector + Mathematically Calibrated Scale Bar Engine.
  */
 export function CameraRig() {
-  const { gl, scene, camera, size } = useThree();
+  const { gl, scene, camera, size, invalidate } = useThree();
 
   const cameraPreset = useDacStore((s) => s.cameraPreset);
   const cameraProjection = useDacStore((s) => s.cameraProjection);
@@ -83,7 +83,19 @@ export function CameraRig() {
   // Reusable scratch vectors (zero per-frame GC churn!)
   const scratchV = useRef(new THREE.Vector3());
   const prevHash = useRef('');
-  const frameCounter = useRef(0);
+
+  // Wake frameloop="demand" whenever ANY DAC store state mutates or viewport resizes
+  useEffect(() => {
+    const unsub = useDacStore.subscribe(() => {
+      invalidate();
+    });
+    invalidate();
+    return unsub;
+  }, [invalidate]);
+
+  useEffect(() => {
+    invalidate();
+  }, [invalidate, size.height, size.width]);
 
   // Register live Three.js handles for 4K PNG figure exporter
   useEffect(() => {
@@ -106,7 +118,8 @@ export function CameraRig() {
     // Calibrate orthoZoom cleanly to actual viewport height (baseline 820px)
     goalOrthoZoom.current = cfg.orthoZoom * (size.height / 820);
     animatingRef.current = true;
-  }, [cameraPreset, cameraTrigger, size.height]);
+    invalidate();
+  }, [cameraPreset, cameraTrigger, invalidate, size.height]);
 
   // Sync pose cleanly when toggling Perspective <-> Orthographic manually (without clobbering preset transitions!)
   const prevProj = useRef(cameraProjection);
@@ -134,7 +147,8 @@ export function CameraRig() {
       controlsRef.current.target.copy(target);
       controlsRef.current.update();
     }
-  }, [cameraProjection, size.height]);
+    invalidate();
+  }, [cameraProjection, invalidate, size.height]);
 
   useFrame((_, dt) => {
     const controls = controlsRef.current;
@@ -157,13 +171,14 @@ export function CameraRig() {
         Math.abs(camera.zoom - goalOrthoZoom.current) < 0.8;
       if (posDone && tgtDone && zoomDone) {
         animatingRef.current = false;
+      } else {
+        invalidate();
       }
+    } else if (autoRotate && controls) {
+      invalidate();
     }
 
-    // Project 3D anchors -> 2D screen coordinates & compute live calibrated scale bar
-    frameCounter.current++;
-    if (frameCounter.current % 2 !== 0) return;
-
+    // Dirty-checked 3D->2D overlay projection & live calibrated scale bar (0 idle React re-renders)
     const state = useDacStore.getState();
     const target = controls ? controls.target : goalTarget.current;
 
@@ -292,8 +307,12 @@ export function CameraRig() {
         maxPolarAngle={Math.PI * 0.96}
         autoRotate={autoRotate}
         autoRotateSpeed={0.55}
+        onChange={() => {
+          invalidate();
+        }}
         onStart={() => {
           animatingRef.current = false;
+          invalidate();
         }}
       />
     </>

@@ -23,15 +23,16 @@ export function DacCanvas() {
   return (
     <Canvas
       className="dac-canvas"
+      frameloop="demand"
       shadows="soft"
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       gl={{
         antialias: true,
         alpha: true,
-        preserveDrawingBuffer: true,
+        preserveDrawingBuffer: false,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.08,
+        toneMappingExposure: 0.98,
         outputColorSpace: THREE.SRGBColorSpace,
       }}
       onCreated={({ gl }) => {

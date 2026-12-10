@@ -13,6 +13,10 @@ export interface ProceduralPbrSet {
 }
 
 let cachedPbr: ProceduralPbrSet | null = null;
+const pmremCache = new WeakMap<
+  THREE.WebGLRenderer,
+  Partial<Record<ThemeMode, THREE.Texture>>
+>();
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -54,34 +58,33 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * Generates all procedural CanvasTexture PBR maps once and caches them.
- * Zero external image/HDR downloads!
+ * Generates compact 256×256 procedural CanvasTexture PBR maps once and caches them.
+ * Zero external image/HDR downloads and instantaneous startup on integrated GPUs.
  */
 export function getProceduralPbrSet(): ProceduralPbrSet {
   if (cachedPbr) return cachedPbr;
 
   const rng = mulberry32(421337);
 
-  // 1. Lathe-turned brushed Vascomax C300 stainless/maraging steel (horizontal turn marks along U)
-  const [stRCanvas, stRCtx] = makeCanvas(512, 512);
-  const [stBCanvas, stBCtx] = makeCanvas(512, 512);
-  stRCtx.fillStyle = '#484848'; // ~0.28 base roughness
-  stRCtx.fillRect(0, 0, 512, 512);
+  // 1. Lathe-turned brushed Vascomax C300 stainless/maraging steel (256×256 fast init)
+  const [stRCanvas, stRCtx] = makeCanvas(256, 256);
+  const [stBCanvas, stBCtx] = makeCanvas(256, 256);
+  stRCtx.fillStyle = '#4a4a4a';
+  stRCtx.fillRect(0, 0, 256, 256);
   stBCtx.fillStyle = '#808080';
-  stBCtx.fillRect(0, 0, 512, 512);
+  stBCtx.fillRect(0, 0, 256, 256);
 
-  for (let y = 0; y < 512; y++) {
-    const rVal = Math.round(52 + (rng() - 0.5) * 34 + Math.sin(y * 0.65) * 8);
-    const bVal = Math.round(128 + (rng() - 0.5) * 44 + Math.sin(y * 1.1) * 14);
+  for (let y = 0; y < 256; y++) {
+    const rVal = Math.round(56 + (rng() - 0.5) * 34 + Math.sin(y * 0.9) * 8);
+    const bVal = Math.round(128 + (rng() - 0.5) * 44 + Math.sin(y * 1.4) * 14);
     stRCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
-    stRCtx.fillRect(0, y, 512, 1);
+    stRCtx.fillRect(0, y, 256, 1);
     stBCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
-    stBCtx.fillRect(0, y, 512, 1);
+    stBCtx.fillRect(0, y, 256, 1);
 
-    // Subtle micro-scratches along turning direction
-    if (rng() > 0.62) {
-      const sx = rng() * 512;
-      const sw = 40 + rng() * 190;
+    if (rng() > 0.6) {
+      const sx = rng() * 256;
+      const sw = 24 + rng() * 110;
       const delta = rng() > 0.5 ? 18 : -16;
       const v = Math.min(255, Math.max(20, rVal + delta));
       stRCtx.fillStyle = `rgba(${v},${v},${v},0.45)`;
@@ -109,7 +112,7 @@ export function getProceduralPbrSet(): ProceduralPbrSet {
     secCtx.stroke();
   }
 
-  // 3. Sintered Tungsten Carbide (WC-Co) fine isotropic micro-grain
+  // 3. Sintered Tungsten Carbide (WC-Co) fine isotropic micro-grain (256×256)
   const [wcRCanvas, wcRCtx] = makeCanvas(256, 256);
   const [wcBCanvas, wcBCtx] = makeCanvas(256, 256);
   const wcRImg = wcRCtx.createImageData(256, 256);
@@ -133,7 +136,7 @@ export function getProceduralPbrSet(): ProceduralPbrSet {
   wcRCtx.putImageData(wcRImg, 0, 0);
   wcBCtx.putImageData(wcBImg, 0, 0);
 
-  // 4. Rolled/machined Rhenium (Re) foil satin sheen
+  // 4. Rolled/machined Rhenium (Re) foil satin sheen (256×256)
   const [reCanvas, reCtx] = makeCanvas(256, 256);
   reCtx.fillStyle = '#5c5c5c';
   reCtx.fillRect(0, 0, 256, 256);
@@ -142,7 +145,7 @@ export function getProceduralPbrSet(): ProceduralPbrSet {
     reCtx.fillStyle = `rgb(${v},${v},${v})`;
     reCtx.fillRect(0, y, 256, 1);
   }
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 700; i++) {
     const x = rng() * 256;
     const y = rng() * 256;
     const v = Math.round(62 + rng() * 48);
@@ -150,7 +153,7 @@ export function getProceduralPbrSet(): ProceduralPbrSet {
     reCtx.fillRect(x, y, 3, 2);
   }
 
-  // 5. Diamond-knurled socket head cap screw bump map
+  // 5. Diamond-knurled socket head cap screw bump map (256×128)
   const [knCanvas, knCtx] = makeCanvas(256, 128);
   knCtx.fillStyle = '#555555';
   knCtx.fillRect(0, 0, 256, 128);
@@ -169,7 +172,7 @@ export function getProceduralPbrSet(): ProceduralPbrSet {
     knCtx.stroke();
   }
 
-  // 6. Gaussian radial laser blackbody hotspot map
+  // 6. Gaussian radial laser blackbody hotspot map (256×256)
   const [hsCanvas, hsCtx] = makeCanvas(256, 256);
   const grad = hsCtx.createRadialGradient(128, 128, 4, 128, 128, 124);
   grad.addColorStop(0.0, 'rgba(255,255,255,1.0)');
@@ -202,10 +205,9 @@ export function getProceduralPbrSet(): ProceduralPbrSet {
  * Builds a KeyShot / Blender-Cycles style Procedural HDR Studio Softbox PMREM Environment.
  * Completely self-contained (ZERO external HDR downloads).
  *
- * Notice the deliberate alternating high-luminance softbox strips & dark negative-fill
- * bounce cards: that exact contrast is what makes brushed stainless steel, sintered WC,
- * copper Belleville springs, and 16-facet Type IIa diamonds sparkle unmistakably on BOTH
- * pure Paper White (#ffffff) and Obsidian Dark (#090d16) backgrounds!
+ * Paper mode uses a deeper neutral studio charcoal cyclorama (#475569) contrasted against
+ * crisp high-luminance white softbox strips so brushed steel & diamonds gleam with metallic
+ * punch on pure #ffffff paper and never wash out flat white.
  */
 export function createStudioPMREM(
   renderer: THREE.WebGLRenderer,
@@ -217,10 +219,13 @@ export function createStudioPMREM(
   const envScene = new THREE.Scene();
   const isPaper = theme === 'paper';
 
-  // Ambient studio cyclorama dome
-  const domeGeo = new THREE.SphereGeometry(28, 32, 20);
+  // Studio environment background & dome (neutral charcoal in Paper mode for rich metallic contrast!)
+  const baseBgHex = isPaper ? '#475569' : '#0b1120';
+  envScene.background = new THREE.Color(baseBgHex);
+
+  const domeGeo = new THREE.SphereGeometry(28, 28, 18);
   const domeMat = new THREE.MeshBasicMaterial({
-    color: isPaper ? '#d4deea' : '#141c2b',
+    color: baseBgHex,
     side: THREE.BackSide,
   });
   envScene.add(new THREE.Mesh(domeGeo, domeMat));
@@ -247,40 +252,38 @@ export function createStudioPMREM(
   };
 
   // Overhead hero softbox (KeyShot top diffused studio canopy)
-  addPanel(16, 12, [0, 14, 1], [0, 0, 0], '#ffffff', isPaper ? 2.6 : 2.9);
+  addPanel(14, 10, [0, 14, 1], [0, 0, 0], '#ffffff', isPaper ? 2.4 : 2.8);
 
   // Main warm-white key light strip (front-right 45°)
-  addPanel(8, 13, [12, 5.5, 9], [0, 0, 0], '#fff8ef', isPaper ? 3.2 : 3.6);
+  addPanel(7, 12, [12, 5.5, 9], [0, 0, 0], '#fff8ef', isPaper ? 2.9 : 3.4);
 
-  // Cool sky-blue rim strip (back-left) for crystalline diamond & chamfer contrast
-  addPanel(9, 14, [-12, 4.5, -8], [0, 0, 0], '#bae6fd', isPaper ? 2.8 : 3.2);
+  // Cool sky-blue rim strip (back-left) for crystalline diamond & chamfer separation
+  addPanel(8, 13, [-12, 4.5, -8], [0, 0, 0], '#bae6fd', isPaper ? 2.5 : 3.1);
 
-  // Crisp cyan-white side accent strip (left) for specular edge separation
-  addPanel(5, 11, [-13, 1.5, 6], [0, 0, 0], '#e0f2fe', isPaper ? 2.1 : 2.4);
+  // Crisp cyan-white side accent strip (left)
+  addPanel(4.5, 10, [-13, 1.5, 6], [0, 0, 0], '#e0f2fe', isPaper ? 1.85 : 2.3);
 
-  // Narrow high-intensity specular kicker strips (gives razor-sharp metallic & gem highlights!)
-  addPanel(2.2, 12, [8, 9, -9], [0, 0, 0], '#ffffff', isPaper ? 4.4 : 4.8);
-  addPanel(1.8, 9, [-7, 8, 10], [0, 0, 0], '#f0f9ff', isPaper ? 3.8 : 4.2);
+  // Narrow high-intensity specular kicker strips (razor-sharp metallic & gem highlights!)
+  addPanel(2.0, 11, [8, 9, -9], [0, 0, 0], '#ffffff', isPaper ? 4.1 : 4.6);
+  addPanel(1.6, 8.5, [-7, 8, 10], [0, 0, 0], '#f0f9ff', isPaper ? 3.5 : 4.0);
 
-  // Deliberate dark negative-fill cards (essential in product photography so metals & diamonds have dark contrast!)
-  addPanel(10, 10, [11, -3.5, -5], [0, 0, 0], isPaper ? '#1e293b' : '#05080f', 1.0);
-  addPanel(10, 10, [-11, -3.5, 3], [0, 0, 0], isPaper ? '#263448' : '#060a14', 1.0);
-  addPanel(20, 20, [0, -13, 0], [0, 0, 0], isPaper ? '#64748b' : '#0b1120', 1.0);
+  // Deliberate dark negative-fill cards for crisp dark-band lathe reflections
+  addPanel(11, 10, [11, -3.5, -5], [0, 0, 0], isPaper ? '#1e293b' : '#05080f', 1.0);
+  addPanel(11, 10, [-11, -3.5, 3], [0, 0, 0], isPaper ? '#1e293b' : '#060a14', 1.0);
+  addPanel(20, 20, [0, -13, 0], [0, 0, 0], isPaper ? '#334155' : '#080d18', 1.0);
 
-  // Subtle upper horizon dark band for classic cylindrical lathe reflection banding
-  const ringGeo = new THREE.CylinderGeometry(20, 20, 3.2, 32, 1, true);
+  const ringGeo = new THREE.CylinderGeometry(20, 20, 3.6, 28, 1, true);
   const ringMat = new THREE.MeshBasicMaterial({
-    color: isPaper ? '#334155' : '#0a101d',
+    color: isPaper ? '#1e293b' : '#070b14',
     side: THREE.BackSide,
   });
   const horizonBand = new THREE.Mesh(ringGeo, ringMat);
-  horizonBand.position.y = -1.8;
+  horizonBand.position.y = -1.6;
   envScene.add(horizonBand);
 
   const rt = pmrem.fromScene(envScene, 0.032);
   const envTex = rt.texture;
 
-  // Cleanup temp geometries/materials (keep rt.texture alive until disposed by caller)
   envScene.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
       obj.geometry.dispose();
@@ -294,4 +297,23 @@ export function createStudioPMREM(
   pmrem.dispose();
 
   return envTex;
+}
+
+/**
+ * Returns a cached PMREM environment per (WebGLRenderer, ThemeMode) so toggling Paper <-> Dark
+ * is instantaneous with zero shader stall or texture churn.
+ */
+export function getCachedStudioPMREM(
+  renderer: THREE.WebGLRenderer,
+  theme: ThemeMode,
+): THREE.Texture {
+  let entry = pmremCache.get(renderer);
+  if (!entry) {
+    entry = {};
+    pmremCache.set(renderer, entry);
+  }
+  if (!entry[theme]) {
+    entry[theme] = createStudioPMREM(renderer, theme);
+  }
+  return entry[theme]!;
 }

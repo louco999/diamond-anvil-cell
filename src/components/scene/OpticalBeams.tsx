@@ -195,14 +195,11 @@ export function OpticalBeams() {
     };
   }, [coreConeGeo, outerConeGeo]);
 
-  // Animated converging optical wavefront rings traveling inward toward the sample from BOTH sides
-  useFrame(({ clock }) => {
-    if (!laserOn) return;
-    const t = clock.getElapsedTime();
+  const positionWavefronts = (t: number) => {
     const animateSet = (grp: THREE.Group | null, sign: number) => {
       if (!grp) return;
       grp.children.forEach((child, idx) => {
-        const phase = (t * 0.48 + idx / 4) % 1;
+        const phase = (t * 0.42 + idx / 4 + 0.12) % 1;
         // Converge from outer aperture -> sample waist
         const y = beamOuterY * (1 - phase);
         const w = waistR * Math.sqrt(1 + (y / rayleighOuter) * (y / rayleighOuter));
@@ -210,11 +207,24 @@ export function OpticalBeams() {
         child.scale.set(w, w, 1);
         const mesh = child as THREE.Mesh;
         const mat = mesh.material as THREE.MeshBasicMaterial;
-        mat.opacity = Math.sin(phase * Math.PI) * (isPaper ? 0.46 : 0.62);
+        mat.opacity = Math.sin(phase * Math.PI) * (isPaper ? 0.42 : 0.58);
       });
     };
     animateSet(pulseGroupTop.current, 1);
     animateSet(pulseGroupBot.current, -1);
+  };
+
+  // Position wavefront rings cleanly on mount / geometry change (zero idle spin!)
+  useEffect(() => {
+    if (!laserOn) return;
+    positionWavefronts(0);
+  });
+
+  // Update wavefront rings only on active frames (never calls invalidate() when idle)
+  useFrame(({ clock }) => {
+    if (!laserOn) return;
+    const { simRunning, autoRotate } = useDacStore.getState();
+    positionWavefronts(simRunning || autoRotate ? clock.getElapsedTime() : 0);
   });
 
   // —— Synchrotron 30 keV XRD Physics & Cones ——

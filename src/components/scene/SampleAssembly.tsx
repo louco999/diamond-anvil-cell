@@ -71,10 +71,11 @@ export function SampleAssembly() {
     return c;
   }, [bbHex, glowStrength, theme]);
 
-  // Subtle living shimmer on laser blackbody hotspot & ruby fluorescence
+  // Subtle thermal shimmer only during active frames (never wakes idle GPU!)
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime();
-    const pulse = 1 + Math.sin(t * 6.0) * 0.04;
+    const { simRunning, autoRotate } = useDacStore.getState();
+    const t = simRunning || autoRotate ? clock.getElapsedTime() : 0;
+    const pulse = simRunning || autoRotate ? 1 + Math.sin(t * 6.0) * 0.04 : 1;
     if (hotspotTopRef.current) {
       hotspotTopRef.current.scale.setScalar(pulse);
     }
@@ -83,7 +84,9 @@ export function SampleAssembly() {
     }
     if (rubyGlowRef.current) {
       rubyGlowRef.current.emissiveIntensity =
-        (theme === 'paper' ? 0.95 : 1.45) + Math.sin(t * 3.5) * 0.15 + (rubyHi.isSelected ? 0.5 : 0);
+        (theme === 'paper' ? 0.95 : 1.45) +
+        (simRunning || autoRotate ? Math.sin(t * 3.5) * 0.15 : 0) +
+        (rubyHi.isSelected ? 0.5 : 0);
     }
   });
 
