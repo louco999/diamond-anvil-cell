@@ -19,6 +19,18 @@ const SUITE_LINKS = [
     href: 'https://louco999.github.io/crystal-structures/',
     active: false,
   },
+  {
+    id: 'vlab-ma',
+    label: '大压机仿真',
+    href: 'https://louco999.github.io/multi-anvil-vlab/',
+    active: false,
+  },
+  {
+    id: 'vlab-sxrd',
+    label: '同步辐射仿真',
+    href: 'https://louco999.github.io/synchrotron-xrd-vlab/',
+    active: false,
+  },
 ] as const;
 
 export function HeaderBar() {
